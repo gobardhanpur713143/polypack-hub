@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workspace — PolyPack Hub</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .ws-body {
+      background: #f3f5f9;
+      color: #0f172a;
+    }
+    .ws-main {
+      padding: 24px 20px 48px;
+    }
+    .ws-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .ws-header-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .ws-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ws-stat-pill {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .ws-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .ws-section-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .ws-section-title {
+      font-size: 20px;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+    .ws-section-sub {
+      font-size: 13px;
+      color: #64748b;
+    }
+    .ws-form-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .ws-grid-auto {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 12px;
+    }
+    .ws-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .ws-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 14px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .ws-input:focus {
+      outline: none;
+      border-color: #1d4ed8;
+    }
+    /* Clean profile cover & avatar inside #viewProfile */
+    .fb-profile-banner {
+      position: relative;
+      height: 130px;
+      border-radius: 10px;
+      background: linear-gradient(120deg, #1d4ed8, #0f766e);
+      background-size: cover;
+      background-position: center;
+      margin-bottom: -42px;
+      overflow: hidden;
+    }
+    .fb-cover-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .fb-cover-btn:hover {
+      background: rgba(15, 23, 42, 0.92);
+    }
+    .fb-profile-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 0 12px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 18px;
+    }
+    .fb-avatar-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .fb-avatar-circle {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: #eff6ff;
+      border: 4px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: #1d4ed8;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="ws-body">
+
+  <!-- Clean Top Bar -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="logo">
+        <span class="logo-badge">PP</span>
+        <div>
+          <h1>PolyPack Hub</h1>
+          <p id="userBadgeText">Checking session...</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button id="notifBadgeBtn" type="button" class="btn btn-outline" onclick="toggleNotificationsPanel()">🔔</button>
+        <button type="button" class="btn btn-outline" onclick="switchWorkspaceTab('profile')">My Profile</button>
+        <button type="button" class="btn btn-outline" onclick="handleLogout()">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container ws-main">
+
+    <!-- Focused Greeting + Key Numbers + Main Tabs (Jobs Default) -->
+    <section class="ws-header-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div>
+          <h2 id="welcomeHeading" style="font-size:22px; color:#0f172a; margin-bottom:3px;">Loading workspace...</h2>
+          <p id="roleFocusLine" style="color:#475569; font-size:13.5px;"></p>
+        </div>
+        <div class="ws-stats">
+          <span id="totalMembersCount" class="ws-stat-pill" style="color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe;">
+            0 Members
+          </span>
+          <span id="activeJobsCount" class="ws-stat-pill" style="color:#047857; background:#ecfdf5; border:1px solid #a7f3d0;">
+            0 Active Jobs
+          </span>
+          <span id="ownersCountBadge" class="ws-stat-pill" style="color:#92400e; background:#fffbeb; border:1px solid #fde68a;">
+            0 Owners
+          </span>
+        </div>
+      </div>
+
+      <div class="ws-tabs">
+        <button id="tabBtnJobs" type="button" class="btn btn-primary" onclick="switchWorkspaceTab('jobs')">Jobs</button>
+        <button id="tabBtnTechchat" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('techchat')">Problems & Answers</button>
+        <button id="tabBtnMarket" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('market')">Spare Parts</button>
+        <button id="tabBtnMembers" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('members')">Members</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: JOBS & HIRING (DEFAULT) -->
+    <section id="viewJobs" class="ws-panel">
+      <div class="ws-section-top">
+        <div>
+          <h3 class="ws-section-title">Active Jobs & Pay Highlights</h3>
+          <p class="ws-section-sub">Open roles, machines, and pay details at a glance. Posts auto-expire after 10 days.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="toggleHireForm()">+ Post a Job</button>
+      </div>
+
+      <div id="hireFormBox" class="ws-form-box hidden">
+        <h4 style="font-size:16px; color:#0f172a; margin-bottom:6px;">Post a Job Opening</h4>
+        <p style="background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:12px; padding:8px 10px; border-radius:6px; margin-bottom:10px;">
+          <strong>10-Day Rule:</strong> This post stays live for <strong>10 days</strong> and is automatically deleted after 10 days.
+        </p>
+        <p id="jobStatusMsg" style="font-size:13px; font-weight:600; color:#1d4ed8; margin-bottom:8px;"></p>
+
+        <form id="jobForm" onsubmit="handleCreateJob(event)">
+          <div class="ws-grid-auto">
+            <div>
+              <label class="ws-label">Job Title & Machine</label>
+              <input id="jobTitle" class="ws-input" type="text" placeholder="e.g. Circular Loom Operator" required />
+            </div>
+            <div>
+              <label class="ws-label">Required Role</label>
+              <select id="jobTargetRole" class="ws-input" required>
+                <option value="operator">Machine Operator</option>
+                <option value="mechanic">Machine Technician</option>
+                <option value="electrician">Electrician</option>
+                <option value="quality_control">Quality Control</option>
+                <option value="floor_incharge">Floor Incharge</option>
+                <option value="manager">Plant / Production Manager</option>
+                <option value="general_manager">General Manager</option>
+                <option value="helper">Factory Worker / Helper</option>
+              </select>
+            </div>
+            <div>
+              <label class="ws-label">Location</label>
+              <input id="jobLocation" class="ws-input" type="text" placeholder="e.g. Howrah / Silvassa" required />
+            </div>
+            <div>
+              <label class="ws-label">Contact / WhatsApp Number *</label>
+              <input id="jobContactPhone" class="ws-input" type="tel" placeholder="e.g. +91 9876543210" required />
+            </div>
+            <div>
+              <label class="ws-label">Salary / Pay Highlight</label>
+              <input id="jobSalary" class="ws-input" type="text" placeholder="e.g. ₹22,000 / month + OT" />
+            </div>
+          </div>
+
+          <label class="ws-label" style="margin-top:10px;">Machine & Job Details</label>
+          <textarea id="jobDescription" class="ws-input" rows="2" placeholder="Machine model, department, shift timing, or experience needed..." required></textarea>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:10px;">Publish Job (10 Days)</button>
+        </form>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <input
+          id="jobSearchInput"
+          class="ws-input"
+          type="text"
+          oninput="filterAndRenderJobs()"
+          placeholder="Search by job title, machine, or place..."
+          style="flex:1; min-width:180px;"
+        />
+        <select
+          id="jobRoleFilter"
+          class="ws-input"
+          onchange="filterAndRenderJobs()"
+          style="width:auto; min-width:160px;"
+        >
+          <option value="all">All Roles</option>
+          <option value="operator">Machine Operator</option>
+          <option value="mechanic">Machine Technician</option>
+          <option value="electrician">Electrician</option>
+          <option value="quality_control">Quality Control</option>
+          <option value="floor_incharge">Floor Incharge</option>
+          <option value="manager">Plant / Production Manager</option>
+          <option value="general_manager">General Manager</option>
+          <option value="helper">Factory Worker / Helper</option>
+        </select>
+      </div>
+
+      <div id="jobsListContainer" style="display:flex; flex-direction:column; gap:12px;">
+        <p style="color:#64748b; font-size:14px;">Loading active jobs...</p>
+      </div>
+    </section>
+
+    <!-- TAB 2: MACHINE PROBLEMS & MEMBER REPLIES -->
+    <section id="viewTechchat" class="ws-panel hidden">
+      <div class="ws-section-top">
+        <div>
+          <h3 class="ws-section-title">Machine Problems & Answers</h3>
+          <p class="ws-section-sub">Post a machine problem with photo & caption. Members can reply with solutions. Notifications go out on new problems and replies.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="toggleProblemForm()">+ Post Problem</button>
+      </div>
+
+      <div id="problemFormBox" class="ws-form-box hidden">
+        <h4 style="font-size:15px; color:#0f172a; margin-bottom:8px;">Post a Machine Problem</h4>
+        <p id="issueStatusMsg" style="font-size:12px; font-weight:600; color:#1d4ed8; margin-bottom:8px;"></p>
+
+        <form id="machineIssueForm" onsubmit="handleCreateMachineIssue(event)">
+          <div class="ws-grid-auto" style="margin-bottom:8px;">
+            <div>
+              <label class="ws-label">Machine / Department Name</label>
+              <input id="issueMachineName" class="ws-input" type="text" placeholder="e.g. Circular Loom / Tape Line / ConvertTex BBB" required />
+            </div>
+            <div>
+              <label class="ws-label">Problem Caption / Summary</label>
+              <input id="issueTitle" class="ws-input" type="text" placeholder="e.g. Warp yarn breaking or heater trip" required />
+            </div>
+          </div>
+
+          <label class="ws-label">Problem Details</label>
+          <textarea id="issueDescription" class="ws-input" rows="2" placeholder="Describe the machine problem clearly..." required style="margin-bottom:8px;"></textarea>
+
+          <label class="ws-label">Problem Photo (Optional, max 2MB)</label>
+          <input id="issuePhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="width:100%; font-size:12px; margin-bottom:10px;" />
+
+          <button type="submit" class="btn btn-primary">Publish Problem</button>
+        </form>
+      </div>
+
+      <input
+        id="issueSearchInput"
+        class="ws-input"
+        type="text"
+        oninput="renderIssuesList()"
+        placeholder="Search machine problems or answers..."
+        style="margin-bottom:14px;"
+      />
+
+      <div id="issuesListContainer" style="display:flex; flex-direction:column; gap:14px;">
+        <p style="color:#64748b; font-size:13px;">Loading machine problems...</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: SPARE PARTS -->
+    <section id="viewMarket" class="ws-panel hidden">
+      <div class="ws-section-top">
+        <div>
+          <h3 class="ws-section-title">Spare Parts</h3>
+          <p class="ws-section-sub">Find or list machine spare parts and connect with factory owners.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="toggleMarketForm()">+ Post Spare Part</button>
+      </div>
+
+      <div id="marketFormBox" class="ws-form-box hidden">
+        <h4 style="font-size:16px; color:#0f172a; margin-bottom:6px;">Post Spare Part Listing</h4>
+        <p id="marketStatusMsg" style="font-size:13px; font-weight:600; color:#1d4ed8; margin-bottom:8px;"></p>
+
+        <form id="marketListingForm" onsubmit="handleCreateMarketListing(event)">
+          <div class="ws-grid-auto">
+            <div>
+              <label class="ws-label">Category</label>
+              <select id="marketCategory" class="ws-input" required>
+                <option value="spare_parts">Spare Parts (Loom / Tape Line / BBB / Lamination / Printing)</option>
+              </select>
+            </div>
+            <div>
+              <label class="ws-label">Part Title</label>
+              <input id="marketItemTitle" class="ws-input" type="text" placeholder="e.g. Circular Loom Shuttle / Band Heater" required />
+            </div>
+            <div>
+              <label class="ws-label">Machine Compatibility</label>
+              <input id="marketMachineType" class="ws-input" type="text" placeholder="e.g. Circular Loom / Tape Line / BBB" required />
+            </div>
+            <div>
+              <label class="ws-label">External Link (Optional)</label>
+              <input id="marketExternalLink" class="ws-input" type="text" placeholder="e.g. https://yourwebsite.com/part" />
+            </div>
+          </div>
+
+          <label class="ws-label" style="margin-top:10px;">Specifications & Contact Notes</label>
+          <textarea id="marketDescription" class="ws-input" rows="2" placeholder="Part number, condition, price/stock, or contact details..." required></textarea>
+
+          <label class="ws-label" style="margin-top:10px;">Part Photo (Optional, max 2MB)</label>
+          <input id="marketPhotoInput" type="file" accept="image/*" style="width:100%; font-size:13px; margin-bottom:10px;" />
+
+          <button type="submit" class="btn btn-primary">Publish Spare Part</button>
+        </form>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+        <input
+          id="marketSearchInput"
+          class="ws-input"
+          type="text"
+          oninput="filterAndRenderMarketListings()"
+          placeholder="Search spare parts or machines..."
+          style="flex:1; min-width:200px;"
+        />
+        <select
+          id="marketCategoryFilter"
+          class="ws-input"
+          onchange="filterAndRenderMarketListings()"
+          style="width:auto; min-width:160px;"
+        >
+          <option value="all">All Spare Parts</option>
+          <option value="spare_parts">Spare Parts Only</option>
+        </select>
+      </div>
+
+      <div id="marketListingsContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-bottom:24px;">
+        <p style="color:#64748b; font-size:14px;">Loading spare parts...</p>
+      </div>
+
+      <div style="border-top:1px solid #e2e8f0; padding-top:18px;">
+        <h4 style="font-size:16px; color:#0f172a; margin-bottom:4px;">Registered Factory Owners</h4>
+        <p id="ownersSummaryText" style="font-size:13px; color:#475569; margin-bottom:12px;">Checking registered owners...</p>
+        <div id="ownersListContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MEMBERS & MACHINE SEARCH -->
+    <section id="viewMembers" class="ws-panel hidden">
+      <div class="ws-section-top">
+        <div>
+          <h3 class="ws-section-title">Members & Department / Machine Skills</h3>
+          <p class="ws-section-sub">Click a member card to view profile & gallery. Search by name, role, or department/machine.</p>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+        <input
+          id="memberSearchInput"
+          class="ws-input"
+          type="text"
+          oninput="filterAndRenderMembers()"
+          placeholder="Search name, department, or machine..."
+          style="flex:1; min-width:200px;"
+        />
+        <select
+          id="memberRoleFilter"
+          class="ws-input"
+          onchange="filterAndRenderMembers()"
+          style="width:auto; min-width:170px;"
+        >
+          <option value="all">All Roles</option>
+          <option value="owner">Factory Owner</option>
+          <option value="general_manager">General Manager</option>
+          <option value="manager">Plant / Production Manager</option>
+          <option value="floor_incharge">Floor Incharge</option>
+          <option value="operator">Machine Operator</option>
+          <option value="mechanic">Machine Technician</option>
+          <option value="electrician">Electrician</option>
+          <option value="quality_control">Quality Control</option>
+          <option value="helper">Factory Worker / Helper</option>
+          <option value="parts_marketer">Spare Parts Supplier</option>
+        </select>
+      </div>
+
+      <div id="membersListContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
+        <p style="color:#64748b; font-size:14px;">Loading members...</p>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS VIEW -->
+    <section id="viewNotifications" class="ws-panel hidden">
+      <div class="ws-section-top">
+        <h3 class="ws-section-title">Notifications</h3>
+        <button type="button" class="btn btn-outline" onclick="switchWorkspaceTab('techchat')">Open Problems & Answers</button>
+      </div>
+      <div id="notificationsListBox" style="display:flex; flex-direction:column; gap:8px;">
+        <p style="font-size:13px; color:#64748b;">Loading notifications...</p>
+      </div>
+    </section>
+
+    <!-- PROFILE & WORK GALLERY VIEW -->
+    <section id="viewProfile" class="ws-panel hidden">
+      <div id="fbProfileBanner" class="fb-profile-banner">
+        <button type="button" class="fb-cover-btn" onclick="document.getElementById('profCoverInput').click()">
+          🖼️ Cover Photo
+        </button>
+        <input
+          id="profCoverInput"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          style="display:none;"
+          onchange="handleCoverPhotoUpload(event)"
+        />
+      </div>
+
+      <div class="fb-profile-head">
+        <div class="fb-avatar-box">
+          <div id="fbProfileInitials" class="fb-avatar-circle" style="cursor:pointer;" onclick="handleAvatarPreviewClick()">P</div>
+          <div>
+            <h3 id="fbProfileHeading" style="font-size:21px; color:#0f172a; margin-bottom:4px;">My Profile</h3>
+            <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="document.getElementById('profAvatarInput').click()">
+              📷 Change Profile Photo
+            </button>
+            <input
+              id="profAvatarInput"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              style="display:none;"
+              onchange="handleAvatarPhotoUpload(event)"
+            />
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="switchWorkspaceTab('jobs')">Back to Jobs</button>
+      </div>
+
+      <p id="portfolioStatusMsg" style="font-size:13px; font-weight:600; color:#1d4ed8; margin-bottom:10px;"></p>
+
+      <form id="profileForm" onsubmit="handleSaveProfile(event)">
+        <div class="ws-grid-auto">
+          <div>
+            <label class="ws-label">Full Name</label>
+            <input id="profFullName" class="ws-input" type="text" required />
+          </div>
+          <div>
+            <label class="ws-label">Role</label>
+            <select id="profRole" class="ws-input" required>
+              <option value="owner">Factory Owner</option>
+              <option value="general_manager">General Manager</option>
+              <option value="manager">Plant / Production Manager</option>
+              <option value="floor_incharge">Floor Incharge</option>
+              <option value="operator">Machine Operator</option>
+              <option value="mechanic">Machine Technician</option>
+              <option value="electrician">Electrician</option>
+              <option value="quality_control">Quality Control</option>
+              <option value="helper">Factory Worker / Helper</option>
+              <option value="parts_marketer">Spare Parts Supplier</option>
+            </select>
+          </div>
+          <div>
+            <label class="ws-label">Department / Machine Specialist</label>
+            <select id="profDepartment" class="ws-input">
+              <option value="">-- Select Department / Machine --</option>
+              <option value="convert_tex_bbb">ConvertTex / Block Bottom Bags (BBB) Dept</option>
+              <option value="lamination">Lamination Dept</option>
+              <option value="printing">Printing Dept</option>
+              <option value="looms">Looms Dept</option>
+              <option value="tape_line">Tape Line Dept</option>
+              <option value="rp_recycle">RP / Recycle Liner Plant</option>
+              <option value="finishing">Finishing Dept</option>
+              <option value="general">All / General Plant</option>
+            </select>
+          </div>
+          <div>
+            <label class="ws-label">Phone / WhatsApp *</label>
+            <input id="profPhone" class="ws-input" type="tel" placeholder="e.g. +91 9876543210" required />
+          </div>
+          <div>
+            <label class="ws-label">Company / Unit</label>
+            <input id="profCompany" class="ws-input" type="text" placeholder="e.g. Loom Unit / Bag Plant" />
+          </div>
+        </div>
+
+        <label class="ws-label" style="margin-top:12px;">Machines & Experience Details</label>
+        <textarea id="profBio" class="ws-input" rows="3" placeholder="Machines handled, department experience, and years of work..."></textarea>
+
+        <div class="ws-form-box" style="margin-top:14px;">
+          <h4 style="font-size:15px; color:#0f172a; margin-bottom:6px;">Work Photo Gallery (Separate from Profile Info)</h4>
+          <p style="font-size:12px; color:#64748b; margin-bottom:8px;">Upload machine or work photos (max 2MB each). Click any photo to enlarge.</p>
+          <input id="profPhotoInput" type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" style="width:100%; font-size:13px; margin-bottom:10px;" />
+          <div id="myPortfolioPhotos" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(115px, 1fr)); gap:10px;"></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px;">
+          <button type="submit" class="btn btn-primary">Save Profile & Gallery</button>
+
+          <button
+            type="button"
+            onclick="handleDeleteOwnAccount()"
+            style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; padding:9px 14px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;"
+          >
+            🗑️ Delete My Profile & Account
+          </button>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <script src="image-guard.js"></script>
+  <script src="photo-viewer.js"></script>
+  <script src="portfolio.js"></script>
+  <script src="jobs.js"></script>
+  <script src="troubleshooting.js"></script>
+  <script src="market.js"></script>
+  <script>
+    function switchWorkspaceTab(tabName) {
+      const views = {
+        jobs: document.getElementById('viewJobs'),
+        members: document.getElementById('viewMembers'),
+        techchat: document.getElementById('viewTechchat'),
+        market: document.getElementById('viewMarket'),
+        notifications: document.getElementById('viewNotifications'),
+        profile: document.getElementById('viewProfile')
+      };
+
+      Object.values(views).forEach((el) => el && el.classList.add('hidden'));
+      if (views[tabName]) views[tabName].classList.remove('hidden');
+
+      const tabButtons = {
+        jobs: document.getElementById('tabBtnJobs'),
+        techchat: document.getElementById('tabBtnTechchat'),
+        market: document.getElementById('tabBtnMarket'),
+        members: document.getElementById('tabBtnMembers')
+      };
+
+      Object.entries(tabButtons).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === tabName) {
+          btn.classList.remove('btn-outline');
+          btn.classList.add('btn-primary');
+        } else {
+          btn.classList.remove('btn-primary');
+          btn.classList.add('btn-outline');
+        }
+      });
+
+      if (tabName === 'market') {
+        renderOwnersOverview();
+      }
+    }
+
+    function toggleHireForm() {
+      const box = document.getElementById('hireFormBox');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function toggleProblemForm() {
+      const box = document.getElementById('problemFormBox');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function toggleMarketForm() {
+      const box = document.getElementById('marketFormBox');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function renderOwnersOverview() {
+      const owners = (allMembersCache || []).filter((m) => m.role === 'owner');
+      const badgeEl = document.getElementById('ownersCountBadge');
+      const summaryEl = document.getElementById('ownersSummaryText');
+      const listEl = document.getElementById('ownersListContainer');
+
+      if (badgeEl) badgeEl.textContent = `${owners.length} Owners`;
+      if (summaryEl) {
+        summaryEl.textContent = `${owners.length} Factory Owner(s) currently registered in the network.`;
+      }
+      if (!listEl) return;
+
+      if (!owners.length) {
+        listEl.innerHTML = '<p style="font-size:13px; color:#64748b;">No Factory Owners registered yet.</p>';
+        return;
+      }
+
+      listEl.innerHTML = owners
+        .map(
+          (o) => `
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+            <strong style="color:#0f172a;">${escapeHtml(o.full_name || 'Owner')}</strong>
+            ${o.company_name ? `<span style="font-size:12px; color:#475569;"> • ${escapeHtml(o.company_name)}</span>` : ''}
+            ${o.phone ? `<div style="font-size:12px; color:#0f766e; margin-top:4px;">📞 ${escapeHtml(o.phone)}</div>` : ''}
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function setRoleFocusedGreeting(name, role) {
+      const focusEl = document.getElementById('roleFocusLine');
+      if (!focusEl) return;
+
+      if (['owner', 'general_manager', 'manager', 'floor_incharge'].includes(role)) {
+        focusEl.textContent = `Signed in as ${formatRoleLabel(role)}. Post jobs, search members or departments, post or answer machine problems, and check spare parts.`;
+      } else if (role === 'parts_marketer') {
+        focusEl.textContent = `Signed in as ${formatRoleLabel(role)}. Browse factory owners and post spare parts listings.`;
+      } else {
+        focusEl.textContent = `Signed in as ${formatRoleLabel(role)}. Browse jobs, see members, or post and answer machine problems.`;
+      }
+    }
+
+    function requestBrowserNotificationPermission() {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    }
+
+    function triggerLocalBrowserNotification(titleText, bodyText, targetTab = 'techchat') {
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+
+      try {
+        const notif = new Notification(titleText || 'PolyPack Hub', {
+          body: bodyText || 'New activity on PolyPack Hub. Click to open.',
+          tag: 'polypack-' + Date.now()
+        });
+
+        notif.onclick = function () {
+          window.focus();
+          switchWorkspaceTab(targetTab);
+          notif.close();
+        };
+      } catch (_) {}
+    }
+
+    async function startRealtimeBrowserAlerts() {
+      requestBrowserNotificationPermission();
+
+      try {
+        const sb = await getSupabaseClient();
+        if (!currentUserId) return;
+
+        sb.channel('polypack-user-alerts')
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'notifications',
+              filter: `recipient_id=eq.${currentUserId}`
+            },
+            async (payload) => {
+              const row = payload && payload.new;
+              if (!row || row.id === window.__lastNotifiedId) return;
+              window.__lastNotifiedId = row.id;
+
+              const titleLower = String(row.title || '').toLowerCase();
+              const targetTab = titleLower.includes('job') ? 'jobs' : 'techchat';
+
+              triggerLocalBrowserNotification(row.title, row.body, targetTab);
+              if (typeof loadNotificationsList === 'function') {
+                await loadNotificationsList();
+              }
+            }
+          )
+          .subscribe();
+      } catch (_) {}
+    }
+
+    (async function initApp() {
+      const sessionInfo = await requireAuthAndLoadUser();
+      if (!sessionInfo) return;
+
+      const { user, profile } = sessionInfo;
+      const name = (profile && profile.full_name) || user.email;
+      const role = (profile && profile.role) || 'operator';
+
+      document.getElementById('userBadgeText').textContent = `${name} • ${formatRoleLabel(role)}`;
+      document.getElementById('welcomeHeading').textContent = `Welcome, ${name}`;
+      const initialsEl = document.getElementById('fbProfileInitials');
+      if (initialsEl) initialsEl.textContent = (name || 'P').trim().charAt(0).toUpperCase();
+
+      const bannerEl = document.getElementById('fbProfileBanner');
+      if (bannerEl && profile && profile.cover_url) {
+        bannerEl.style.backgroundImage = `url('${profile.cover_url}')`;
+      }
+
+      setRoleFocusedGreeting(name, role);
+
+      await initPortfolioModule(user, profile);
+      renderOwnersOverview();
+      await initJobsModule();
+      await initTroubleshootingModule();
+      await initMarketModule();
+      await startRealtimeBrowserAlerts();
+    })();
+  </script>
+</body>
+</html>
