@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Workspace — PolyPack Hub</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
   <style>
     .ws-body {
       background: #f3f5f9;
@@ -784,11 +784,15 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-  if (typeof requireAuthAndLoadUser === 'function' && typeof initPortfolioModule === 'function') {
-    const authData = await requireAuthAndLoadUser();
-    if (authData && authData.user) {
-      await initPortfolioModule(authData.user, authData.profile);
+  try {
+    if (typeof requireAuthAndLoadUser === 'function') {
+      const authData = await requireAuthAndLoadUser();
+      if (authData && authData.user && typeof initPortfolioModule === 'function') {
+        await initPortfolioModule(authData.user, authData.profile);
+      }
     }
+  } catch (err) {
+    console.error('Workspace init error:', err);
   }
 });
   </script>
