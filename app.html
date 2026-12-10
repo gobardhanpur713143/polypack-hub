@@ -159,22 +159,53 @@
 <body class="ws-body">
 
   <!-- Clean Top Bar -->
-  <header class="navbar">
-    <div class="container nav-content">
-      <div class="logo">
-        <span class="logo-badge">PP</span>
-        <div>
-          <h1>PolyPack Hub</h1>
-          <p id="userBadgeText">Checking session...</p>
-        </div>
-      </div>
-      <div class="nav-actions">
-        <button id="notifBadgeBtn" type="button" class="btn btn-outline" onclick="toggleNotificationsPanel()">🔔</button>
-        <button type="button" class="btn btn-outline" onclick="switchWorkspaceTab('profile')">My Profile</button>
-        <button type="button" class="btn btn-outline" onclick="handleLogout()">Log Out</button>
+  <header class="pph-header">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button type="button" class="pph-burger-btn" onclick="toggleMobileDrawer(true)" aria-label="Open menu">☰</button>
+      <a href="index.html" class="pph-brand">PolyPack Hub</a>
+    </div>
+
+    <nav class="pph-nav-desktop" aria-label="Main navigation">
+      <button type="button" class="pph-nav-btn active" data-tab="jobs" onclick="switchWorkspaceTab('jobs')">Jobs</button>
+      <button type="button" class="pph-nav-btn" data-tab="problems" onclick="switchWorkspaceTab('problems')">Problems</button>
+      <button type="button" class="pph-nav-btn" data-tab="parts" onclick="switchWorkspaceTab('parts')">Spare Parts</button>
+      <button type="button" class="pph-nav-btn" data-tab="members" onclick="switchWorkspaceTab('members')">Members</button>
+      <button type="button" class="pph-nav-btn" onclick="openHowToUseModal()">How to Use</button>
+    </nav>
+
+    <div class="pph-profile-wrap">
+      <button type="button" id="headerAvatarBtn" class="pph-avatar-circle" onclick="toggleProfileMenu(event)" title="Account & Profile">
+        <span id="headerAvatarFallback">U</span>
+      </button>
+
+      <div id="profileDropdownMenu" class="pph-dropdown-menu">
+        <button type="button" class="pph-dropdown-item" onclick="openMyProfileTab()">👤 Profile</button>
+        <button type="button" class="pph-dropdown-item" onclick="openHowToUseModal()">📖 How to Use</button>
+        <button type="button" class="pph-dropdown-item" onclick="openLegalModal('privacy')">🔒 Privacy Policy</button>
+        <button type="button" class="pph-dropdown-item" onclick="openLegalModal('terms')">📄 Terms & Conditions</button>
+        <button type="button" class="pph-dropdown-item danger" onclick="handleLogout()">🚪 Logout</button>
       </div>
     </div>
   </header>
+
+  <div id="mobileDrawerBackdrop" class="pph-drawer-backdrop" onclick="toggleMobileDrawer(false)"></div>
+  <aside id="mobileNavDrawer" class="pph-mobile-drawer" aria-label="Mobile navigation">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+      <strong style="font-size:16px; color:#0f172a;">PolyPack Hub</strong>
+      <button type="button" onclick="toggleMobileDrawer(false)" style="background:none; border:none; font-size:18px; cursor:pointer;">✕</button>
+    </div>
+    <button type="button" class="pph-drawer-link active" data-tab="jobs" onclick="selectMobileNav('jobs')">💼 Jobs</button>
+    <button type="button" class="pph-drawer-link" data-tab="problems" onclick="selectMobileNav('problems')">🛠️ Problems</button>
+    <button type="button" class="pph-drawer-link" data-tab="answers" onclick="selectMobileNav('answers')">💡 Answers</button>
+    <button type="button" class="pph-drawer-link" data-tab="parts" onclick="selectMobileNav('parts')">⚙️ Spare Parts</button>
+    <button type="button" class="pph-drawer-link" data-tab="members" onclick="selectMobileNav('members')">👥 Members</button>
+    <button type="button" class="pph-drawer-link" onclick="toggleMobileDrawer(false); openHowToUseModal()">📖 How to Use</button>
+    <hr style="border:none; border-top:1px solid #e2e8f0; margin:6px 0;" />
+    <button type="button" class="pph-drawer-link" onclick="selectMobileNav('profile')">👤 My Profile</button>
+    <button type="button" class="pph-drawer-link" onclick="toggleMobileDrawer(false); openLegalModal('privacy')">🔒 Privacy Policy</button>
+    <button type="button" class="pph-drawer-link" onclick="toggleMobileDrawer(false); openLegalModal('terms')">📄 Terms & Conditions</button>
+    <button type="button" class="pph-drawer-link" style="color:#dc2626;" onclick="handleLogout()">🚪 Logout</button>
+  </aside>
 
   <main class="container ws-main">
 
@@ -200,8 +231,8 @@
 
       <div class="ws-tabs">
         <button id="tabBtnJobs" type="button" class="btn btn-primary" onclick="switchWorkspaceTab('jobs')">Jobs</button>
-        <button id="tabBtnTechchat" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('techchat')">Problems & Answers</button>
-        <button id="tabBtnMarket" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('market')">Spare Parts</button>
+        <button id="tabBtnTechchat" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('problems')">Problems & Answers</button>
+        <button id="tabBtnMarket" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('parts')">Spare Parts</button>
         <button id="tabBtnMembers" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('members')">Members</button>
       </div>
     </section>
@@ -427,7 +458,7 @@
       <div class="ws-section-top">
         <div>
           <h3 class="ws-section-title">Members & Department / Machine Skills</h3>
-          <p class="ws-section-sub">Click a member card to view profile & gallery. Search by name, role, or department/machine.</p>
+          <p class="ws-section-sub">Click a member card to view profile, resume & gallery. Search by name, role, or department/machine.</p>
         </div>
       </div>
 
@@ -469,7 +500,7 @@
     <section id="viewNotifications" class="ws-panel hidden">
       <div class="ws-section-top">
         <h3 class="ws-section-title">Notifications</h3>
-        <button type="button" class="btn btn-outline" onclick="switchWorkspaceTab('techchat')">Open Problems & Answers</button>
+        <button type="button" class="btn btn-outline" onclick="switchWorkspaceTab('problems')">Open Problems & Answers</button>
       </div>
       <div id="notificationsListBox" style="display:flex; flex-direction:column; gap:8px;">
         <p style="font-size:13px; color:#64748b;">Loading notifications...</p>
@@ -556,6 +587,10 @@
             <label class="ws-label">Company / Unit</label>
             <input id="profCompany" class="ws-input" type="text" placeholder="e.g. Loom Unit / Bag Plant" />
           </div>
+          <div>
+            <label class="ws-label">External Link (Facebook / LinkedIn / Website)</label>
+            <input id="profExternalLink" class="ws-input" type="url" placeholder="https://facebook.com/your-profile" />
+          </div>
         </div>
 
         <label class="ws-label" style="margin-top:12px;">Machines & Experience Details</label>
@@ -584,6 +619,40 @@
 
   </main>
 
+  <footer id="pphFooter" style="margin-top:40px; background:#0f172a; color:#cbd5e1; padding:28px 20px; border-top:3px solid #1d4ed8;">
+    <div style="max-width:1160px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:20px;">
+      <div>
+        <div style="font-size:17px; font-weight:700; color:#ffffff; margin-bottom:8px;">PolyPack Hub</div>
+        <p style="margin:0; font-size:13px; line-height:1.6; color:#94a3b8;">
+          Plastic & cement bag manufacturing community for jobs, machine troubleshooting, spare parts, and member resumes.
+        </p>
+      </div>
+
+      <div>
+        <div style="font-size:14px; font-weight:700; color:#ffffff; margin-bottom:8px;">Explore</div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+          <button type="button" onclick="switchWorkspaceTab('jobs')" style="background:none; border:none; color:#cbd5e1; text-align:left; padding:0; cursor:pointer;">Jobs</button>
+          <button type="button" onclick="switchWorkspaceTab('problems')" style="background:none; border:none; color:#cbd5e1; text-align:left; padding:0; cursor:pointer;">Problems & Answers</button>
+          <button type="button" onclick="switchWorkspaceTab('parts')" style="background:none; border:none; color:#cbd5e1; text-align:left; padding:0; cursor:pointer;">Spare Parts</button>
+          <button type="button" onclick="switchWorkspaceTab('members')" style="background:none; border:none; color:#cbd5e1; text-align:left; padding:0; cursor:pointer;">Members & Resumes</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:14px; font-weight:700; color:#ffffff; margin-bottom:8px;">Help & Legal</div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+          <button type="button" onclick="openHowToUseModal()" style="background:none; border:none; color:#93c5fd; text-align:left; padding:0; cursor:pointer; font-weight:600;">How to Use</button>
+          <button type="button" onclick="openLegalModal('privacy')" style="background:none; border:none; color:#cbd5e1; text-align:left; padding:0; cursor:pointer;">Privacy Policy</button>
+          <button type="button" onclick="openLegalModal('terms')" style="background:none; border:none; color:#cbd5e1; text-align:left; padding:0; cursor:pointer;">Terms & Conditions</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="max-width:1160px; margin:20px auto 0; padding-top:14px; border-top:1px solid #1e293b; font-size:12px; color:#94a3b8; text-align:center;">
+      © PolyPack Hub. All rights reserved.
+    </div>
+  </footer>
+
   <script src="supabase-client.js"></script>
   <script src="auth.js"></script>
   <script src="image-guard.js"></script>
@@ -593,29 +662,38 @@
   <script src="troubleshooting.js"></script>
   <script src="market.js"></script>
   <script>
-    function switchWorkspaceTab(tabName) {
+    window.showWorkspaceSection = function (tabName) {
+      const normalized =
+        tabName === 'answers'
+          ? 'problems'
+          : tabName === 'techchat'
+          ? 'problems'
+          : tabName === 'market'
+          ? 'parts'
+          : tabName;
+
       const views = {
         jobs: document.getElementById('viewJobs'),
         members: document.getElementById('viewMembers'),
-        techchat: document.getElementById('viewTechchat'),
-        market: document.getElementById('viewMarket'),
+        problems: document.getElementById('viewTechchat'),
+        parts: document.getElementById('viewMarket'),
         notifications: document.getElementById('viewNotifications'),
         profile: document.getElementById('viewProfile')
       };
 
       Object.values(views).forEach((el) => el && el.classList.add('hidden'));
-      if (views[tabName]) views[tabName].classList.remove('hidden');
+      if (views[normalized]) views[normalized].classList.remove('hidden');
 
       const tabButtons = {
         jobs: document.getElementById('tabBtnJobs'),
-        techchat: document.getElementById('tabBtnTechchat'),
-        market: document.getElementById('tabBtnMarket'),
+        problems: document.getElementById('tabBtnTechchat'),
+        parts: document.getElementById('tabBtnMarket'),
         members: document.getElementById('tabBtnMembers')
       };
 
       Object.entries(tabButtons).forEach(([key, btn]) => {
         if (!btn) return;
-        if (key === tabName) {
+        if (key === normalized) {
           btn.classList.remove('btn-outline');
           btn.classList.add('btn-primary');
         } else {
@@ -624,10 +702,10 @@
         }
       });
 
-      if (tabName === 'market') {
+      if (normalized === 'parts') {
         renderOwnersOverview();
       }
-    }
+    };
 
     function toggleHireForm() {
       const box = document.getElementById('hireFormBox');
@@ -694,85 +772,25 @@
       }
     }
 
-    function triggerLocalBrowserNotification(titleText, bodyText, targetTab = 'techchat') {
+    function triggerLocalBrowserNotification(titleText, bodyText, targetTab = 'problems') {
       if (!('Notification' in window)) return;
-      if (Notification.permission !== 'granted') return;
-
-      try {
-        const notif = new Notification(titleText || 'PolyPack Hub', {
-          body: bodyText || 'New activity on PolyPack Hub. Click to open.',
-          tag: 'polypack-' + Date.now()
-        });
-
-        notif.onclick = function () {
+      if (Notification.permission === 'granted') {
+        const n = new Notification(titleText, { body: bodyText });
+        n.onclick = () => {
           window.focus();
           switchWorkspaceTab(targetTab);
-          notif.close();
         };
-      } catch (_) {}
-    }
-
-    async function startRealtimeBrowserAlerts() {
-      requestBrowserNotificationPermission();
-
-      try {
-        const sb = await getSupabaseClient();
-        if (!currentUserId) return;
-
-        sb.channel('polypack-user-alerts')
-          .on(
-            'postgres_changes',
-            {
-              event: 'INSERT',
-              schema: 'public',
-              table: 'notifications',
-              filter: `recipient_id=eq.${currentUserId}`
-            },
-            async (payload) => {
-              const row = payload && payload.new;
-              if (!row || row.id === window.__lastNotifiedId) return;
-              window.__lastNotifiedId = row.id;
-
-              const titleLower = String(row.title || '').toLowerCase();
-              const targetTab = titleLower.includes('job') ? 'jobs' : 'techchat';
-
-              triggerLocalBrowserNotification(row.title, row.body, targetTab);
-              if (typeof loadNotificationsList === 'function') {
-                await loadNotificationsList();
-              }
-            }
-          )
-          .subscribe();
-      } catch (_) {}
-    }
-
-    (async function initApp() {
-      const sessionInfo = await requireAuthAndLoadUser();
-      if (!sessionInfo) return;
-
-      const { user, profile } = sessionInfo;
-      const name = (profile && profile.full_name) || user.email;
-      const role = (profile && profile.role) || 'operator';
-
-      document.getElementById('userBadgeText').textContent = `${name} • ${formatRoleLabel(role)}`;
-      document.getElementById('welcomeHeading').textContent = `Welcome, ${name}`;
-      const initialsEl = document.getElementById('fbProfileInitials');
-      if (initialsEl) initialsEl.textContent = (name || 'P').trim().charAt(0).toUpperCase();
-
-      const bannerEl = document.getElementById('fbProfileBanner');
-      if (bannerEl && profile && profile.cover_url) {
-        bannerEl.style.backgroundImage = `url('${profile.cover_url}')`;
       }
+    }
 
-      setRoleFocusedGreeting(name, role);
-
-      await initPortfolioModule(user, profile);
-      renderOwnersOverview();
-      await initJobsModule();
-      await initTroubleshootingModule();
-      await initMarketModule();
-      await startRealtimeBrowserAlerts();
-    })();
+    window.addEventListener('DOMContentLoaded', async () => {
+  if (typeof requireAuthAndLoadUser === 'function' && typeof initPortfolioModule === 'function') {
+    const authData = await requireAuthAndLoadUser();
+    if (authData && authData.user) {
+      await initPortfolioModule(authData.user, authData.profile);
+    }
+  }
+});
   </script>
 </body>
 </html>
