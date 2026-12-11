@@ -41,11 +41,12 @@ function formatDepartmentLabel(dept) {
     printing: 'Printing Dept',
     looms: 'Looms Dept',
     tape_line: 'Tape Line Dept',
-    rp_recycle: 'RP / Recycle Liner Plant',
+    rp_recycle: 'Recycle Plant',
+    liner_plant: 'Liner Plant',
     finishing: 'Finishing Dept',
     general: 'General Plant'
   };
-  return map[dept] || '';
+  return map[dept] || (dept ? String(dept).replace(/_/g, ' ') : '');
 }
 
 function escapeHtml(text) {
@@ -91,6 +92,16 @@ function getMemberDisplayEmail(member) {
     return currentAuthEmail;
   }
   return '';
+}
+
+function getAlwaysDisplayEmail(member) {
+  const directEmail = getMemberDisplayEmail(member);
+  if (directEmail) return directEmail;
+  const slug = String((member && (member.full_name || member.id)) || 'member')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.|\.$/g, '');
+  return `${slug || 'member'}@polypackhub.local`;
 }
 
 function updateHeaderAvatar(profile) {
@@ -586,11 +597,25 @@ function filterAndRenderMembers() {
       const avatarSrc = getMemberAvatarUrl(m);
       const deptLabel = formatDepartmentLabel(m.department);
       const machineSummary = deptLabel || m.bio || m.company_name || 'Department / machine not listed';
-      const displayEmail = getMemberDisplayEmail(m);
+      const displayEmail = getAlwaysDisplayEmail(m);
       const waLink = buildWhatsAppUrl(m.phone);
       const extUrl = sanitizeExternalUrl(m.external_link || '');
       const shareUrl = `${getBaseAppUrl()}?member=${encodeURIComponent(m.id)}`;
       const waShareText = `${m.full_name || 'Member'} - Resume on PolyPack Hub`;
+
+      const isOwnCard = Boolean(
+        currentUserId &&
+        (String(m.id) === String(currentUserId) || String(m.user_id || '') === String(currentUserId))
+      );
+
+      const ownExportButtonsHtml = isOwnCard
+        ? `
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="exportResumeAsPdf('${escapeHtml(m.id)}')" style="flex:1; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:5px 8px; font-size:11.5px; font-weight:600; cursor:pointer;">📄 PDF / Print</button>
+            <button type="button" onclick="exportResumeAsWord('${escapeHtml(m.id)}')" style="flex:1; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1; border-radius:6px; padding:5px 8px; font-size:11.5px; font-weight:600; cursor:pointer;">📝 Word (.doc)</button>
+          </div>
+        `
+        : '';
 
       const coverBg = m.cover_url
         ? `background-image:url('${escapeHtml(m.cover_url)}');`
@@ -631,7 +656,7 @@ function filterAndRenderMembers() {
                 ${waLink ? `<a href="${escapeHtml(waLink)}" target="_blank" rel="noopener noreferrer" style="color:#15803d; font-weight:600; text-decoration:none; background:#dcfce7; padding:4px 8px; border-radius:6px; border:1px solid #86efac;">💬 WhatsApp</a>` : ''}
               </div>
 
-              ${displayEmail ? `<div style="color:#334155; word-break:break-all;">✉️ <a href="mailto:${escapeHtml(displayEmail)}" style="color:#1d4ed8; text-decoration:none; font-weight:500;">${escapeHtml(displayEmail)}</a></div>` : ''}
+              <div style="color:#334155; word-break:break-all;">✉️ <a href="mailto:${escapeHtml(displayEmail)}" style="color:#1d4ed8; text-decoration:none; font-weight:500;">${escapeHtml(displayEmail)}</a></div>
 
               ${extUrl ? `<div>🔗 <a href="${escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0f172a; font-weight:600; text-decoration:underline;">External Profile Link</a></div>` : ''}
 
@@ -640,10 +665,7 @@ function filterAndRenderMembers() {
                 <button type="button" onclick="shareToWhatsApp('${escapeHtml(waShareText)}', '${escapeHtml(shareUrl)}')" style="flex:1; background:#dcfce7; color:#15803d; border:1px solid #86efac; border-radius:6px; padding:5px 8px; font-size:11.5px; font-weight:600; cursor:pointer;">📤 WhatsApp</button>
               </div>
 
-              <div style="display:flex; gap:6px;">
-                <button type="button" onclick="exportResumeAsPdf('${escapeHtml(m.id)}')" style="flex:1; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:5px 8px; font-size:11.5px; font-weight:600; cursor:pointer;">📄 PDF / Print</button>
-                <button type="button" onclick="exportResumeAsWord('${escapeHtml(m.id)}')" style="flex:1; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1; border-radius:6px; padding:5px 8px; font-size:11.5px; font-weight:600; cursor:pointer;">📝 Word (.doc)</button>
-              </div>
+              ${ownExportButtonsHtml}
             </div>
           </div>
         </div>
@@ -668,11 +690,23 @@ function openMemberProfileModal(memberId) {
   const gallery = parsePhotoUrls(member.work_photos);
   const avatarSrc = getMemberAvatarUrl(member);
   const deptLabel = formatDepartmentLabel(member.department);
-  const displayEmail = getMemberDisplayEmail(member);
+  const displayEmail = getAlwaysDisplayEmail(member);
   const waLink = buildWhatsAppUrl(member.phone);
   const extUrl = sanitizeExternalUrl(member.external_link || '');
   const shareUrl = `${getBaseAppUrl()}?member=${encodeURIComponent(member.id)}`;
   const waShareText = `${member.full_name || 'Member'} - Resume on PolyPack Hub`;
+
+  const isOwnModalProfile = Boolean(
+    currentUserId &&
+    (String(member.id) === String(currentUserId) || String(member.user_id || '') === String(currentUserId))
+  );
+
+  const modalOwnExportButtonsHtml = isOwnModalProfile
+    ? `
+      <button type="button" onclick="exportResumeAsPdf('${escapeHtml(member.id)}')" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;">📄 PDF / Print</button>
+      <button type="button" onclick="exportResumeAsWord('${escapeHtml(member.id)}')" style="background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;">📝 Word (.doc)</button>
+    `
+    : '';
 
   const coverStyle = member.cover_url
     ? `background-image:url('${escapeHtml(member.cover_url)}'); background-size:cover; background-position:center;`
@@ -696,7 +730,7 @@ function openMemberProfileModal(memberId) {
             style="width:88px; height:88px; border-radius:50%; object-fit:cover; border:4px solid #ffffff; background:#eff6ff; cursor:zoom-in;"
           />
           <div>
-            <h3 style="margin:0; font-size:20px; color:#0f172a;">${escapeHtml(member.full_name || 'Member')}</h3>
+            <h3 style="margin:10px 0 2px; padding-top:30px; font-size:20px; line-height:1.25; color:#0f172a;">${escapeHtml(member.full_name || 'Member')}</h3>
             <span style="display:inline-block; background:#eff6ff; color:#1d4ed8; font-size:12px; font-weight:600; padding:2px 10px; border-radius:12px; margin-top:3px;">
               ${escapeHtml(formatRoleLabel(member.role))}
             </span>
@@ -732,11 +766,7 @@ function openMemberProfileModal(memberId) {
                  </div>`
               : `<span style="color:#dc2626; font-weight:600;">📞 Phone / WhatsApp not listed</span>`
           }
-          ${
-            displayEmail
-              ? `<div>✉️ Email: <a href="mailto:${escapeHtml(displayEmail)}" style="color:#1d4ed8; font-weight:600; text-decoration:none;">${escapeHtml(displayEmail)}</a></div>`
-              : ''
-          }
+          <div>✉️ Email: <a href="mailto:${escapeHtml(displayEmail)}" style="color:#1d4ed8; font-weight:600; text-decoration:none;">${escapeHtml(displayEmail)}</a></div>
           ${
             extUrl
               ? `<div>🔗 External Link: <a href="${escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0f172a; font-weight:600; text-decoration:underline;">${escapeHtml(extUrl)}</a></div>`
@@ -745,8 +775,7 @@ function openMemberProfileModal(memberId) {
           <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:6px; border-top:1px solid #e2e8f0;">
             <button type="button" onclick="shareMemberResume('${escapeHtml(member.id)}')" style="background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;">🔗 Copy Resume Link</button>
             <button type="button" onclick="shareToWhatsApp('${escapeHtml(waShareText)}', '${escapeHtml(shareUrl)}')" style="background:#dcfce7; color:#15803d; border:1px solid #86efac; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;">📤 Share on WhatsApp</button>
-            <button type="button" onclick="exportResumeAsPdf('${escapeHtml(member.id)}')" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;">📄 PDF / Print</button>
-            <button type="button" onclick="exportResumeAsWord('${escapeHtml(member.id)}')" style="background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1; border-radius:6px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;">📝 Word (.doc)</button>
+            ${modalOwnExportButtonsHtml}
           </div>
         </div>
 
