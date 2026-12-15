@@ -7,6 +7,26 @@ function normalizeExternalUrl(rawUrl) {
   return 'https://' + clean;
 }
 
+function getSparePartCategoryLabel(catValue, machineText) {
+  const map = {
+    other: 'Other / Any Machine',
+    spare_parts: 'General Spare Parts',
+    looms: 'Looms',
+    tape_line: 'Tape Line',
+    convert_tex_bbb: 'ConvertTex / BBB',
+    lamination: 'Lamination',
+    printing: 'Printing',
+    rp_recycle: 'Recycle Plant',
+    liner_plant: 'Liner Plant',
+    finishing: 'Finishing'
+  };
+  const base = map[catValue] || catValue || 'Other / Any Machine';
+  const extra = String(machineText || '').trim();
+  return extra && !base.toLowerCase().includes(extra.toLowerCase())
+    ? `${base} • ${extra}`
+    : extra || base;
+}
+
 async function initMarketModule() {
   await cleanupExpiredMarketAndLoad();
 }
@@ -61,37 +81,41 @@ async function handleCreateMarketListing(event) {
   event.preventDefault();
   const statusEl = document.getElementById('marketStatusMsg');
 
-  const category = document.getElementById('marketCategory').value || 'spare_parts';
-  const itemTitle = document.getElementById('marketItemTitle').value.trim();
-  const machineOrBagType = document.getElementById('marketMachineType').value.trim();
-  const description = document.getElementById('marketDescription').value.trim();
-  const externalLink = normalizeExternalUrl(document.getElementById('marketExternalLink').value);
+  const category = document.getElementById('marketCategory')?.value || 'other';
+  const itemTitle = (document.getElementById('marketItemTitle')?.value || '').trim();
+  const price = (document.getElementById('marketPrice')?.value || '').trim();
+  const quantity = (document.getElementById('marketQuantity')?.value || '').trim();
+  const machineOrBagType = (document.getElementById('marketMachineType')?.value || '').trim();
+  const description = (document.getElementById('marketDescription')?.value || '').trim();
+  const externalLink = normalizeExternalUrl(document.getElementById('marketExternalLink')?.value || '');
   const photoInput = document.getElementById('marketPhotoInput');
   const file = photoInput && photoInput.files ? photoInput.files[0] : null;
 
-  if (!category || !itemTitle || !machineOrBagType || !description) {
-    statusEl.textContent = 'Please fill in part title, machine compatibility, and details.';
+  const finalMachineLabel = machineOrBagType || getSparePartCategoryLabel(category, '');
+
+  if (!itemTitle || !description) {
+    if (statusEl) statusEl.textContent = 'Please fill in spare part name and details.';
     return;
   }
 
   try {
-    statusEl.textContent = 'Publishing spare part...';
+    if (statusEl) statusEl.textContent = 'Publishing spare part...';
     const sb = await getSupabaseClient();
     let photoUrl = '';
 
     if (file) {
       if (!file.type.startsWith('image/')) {
-        statusEl.textContent = 'Please select a valid image file.';
+        if (statusEl) statusEl.textContent = 'Please select a valid image file.';
         return;
       }
       if (file.size > 2 * 1024 * 1024) {
-        statusEl.textContent = 'Product photo must be under 2MB.';
+        if (statusEl) statusEl.textContent = 'Product photo must be under 2MB.';
         return;
       }
       if (typeof verifyImageBeforeUpload === 'function') {
         const check = await verifyImageBeforeUpload(file);
         if (!check.ok) {
-          statusEl.textContent = check.reason;
+          if (statusEl) statusEl.textContent = check.reason;
           return;
         }
       }
@@ -103,7 +127,7 @@ async function handleCreateMarketListing(event) {
         .upload(filePath, file, { upsert: false });
 
       if (upErr) {
-        statusEl.textContent = 'Photo upload failed: ' + upErr.message;
+        if (statusEl) statusEl.textContent = 'Photo upload failed: ' + upErr.message;
         return;
       }
 
@@ -112,31 +136,73 @@ async function handleCreateMarketListing(event) {
     }
 
     const thirtyDaysLaterIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const sellerName =
+      (currentProfileData && currentProfileData.full_name) ||
+      (typeof currentAuthEmail !== 'undefined' && currentAuthEmail) ||
+      'Member';
 
-    const { error } = await sb.from('market_listings').insert({
+    const payload = {
       posted_by: currentUserId,
-      seller_name: (currentProfileData && currentProfileData.full_name) || 'Supplier',
+      seller_name: sellerName,
       seller_role: (currentProfileData && currentProfileData.role) || 'parts_marketer',
       seller_phone: (currentProfileData && currentProfileData.phone) || '',
       category: category,
       item_title: itemTitle,
-      machine_or_bag_type: machineOrBagType,
+      machine_or_bag_type: finalMachineLabel,
+      price: price,
+      quantity: quantity,
       description: description,
       photo_url: photoUrl,
       external_link: externalLink,
       expires_at: thirtyDaysLaterIso
-    });
+    };
+
+    let { error } = await sb.from('market_listings').insert(payload);
+
+    // Fallback if price / quantity columns are not yet added in Supabase table
+    if (error && /column .* (price|quantity)/i.test(error.message || '')) {
+      const extraLines = [
+        price ? `Price: ${price}` : '',
+        quantity ? `Pieces: ${quantity}` : ''
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      const fallbackPayload = {
+        posted_by: payload.posted_by,
+        seller_name: payload.seller_name,
+        seller_role: payload.seller_role,
+        seller_phone: payload.seller_phone,
+        category: payload.category,
+        item_title: payload.item_title,
+        machine_or_bag_type: payload.machine_or_bag_type,
+        description: extraLines ? `${extraLines}\n${payload.description}` : payload.description,
+        photo_url: payload.photo_url,
+        external_link: payload.external_link,
+        expires_at: payload.expires_at
+      };
+      const retry = await sb.from('market_listings').insert(fallbackPayload);
+      error = retry.error;
+    }
 
     if (error) {
-      statusEl.textContent = 'Failed to publish: ' + error.message;
+      if (statusEl) statusEl.textContent = 'Failed to publish: ' + error.message;
       return;
     }
 
-    document.getElementById('marketListingForm').reset();
-    statusEl.textContent = 'Spare part published! Active for 30 days.';
+    if (typeof pushNamedNotification === 'function') {
+      pushNamedNotification({
+        actorName: sellerName,
+        message: `${sellerName} posted spare part: ${itemTitle}${price ? ` (${price})` : ''}`,
+        targetTab: 'parts'
+      });
+    }
+
+    document.getElementById('marketListingForm')?.reset();
+    if (statusEl) statusEl.textContent = 'Spare part published! Active for 30 days.';
     await cleanupExpiredMarketAndLoad();
   } catch (err) {
-    statusEl.textContent = err.message;
+    if (statusEl) statusEl.textContent = err.message;
   }
 }
 
@@ -165,7 +231,8 @@ function filterAndRenderMarketListings() {
 
   const filtered = allMarketListingsCache.filter((item) => {
     const matchesCat = catFilter === 'all' || item.category === catFilter;
-    const hay = `${item.item_title || ''} ${item.machine_or_bag_type || ''} ${item.description || ''} ${item.seller_name || ''}`.toLowerCase();
+    const catText = getSparePartCategoryLabel(item.category, item.machine_or_bag_type);
+    const hay = `${item.item_title || ''} ${catText} ${item.price || ''} ${item.quantity || ''} ${item.description || ''} ${item.seller_name || ''}`.toLowerCase();
     const matchesQuery = !query || hay.includes(query);
     return matchesCat && matchesQuery;
   });
@@ -178,11 +245,11 @@ function filterAndRenderMarketListings() {
   listEl.innerHTML = filtered
     .map((item) => {
       const isMine = item.posted_by === currentUserId;
-      const catBadge =
-        '<span style="display:inline-block; background:#eff6ff; color:#1d4ed8; font-size:11px; font-weight:600; padding:3px 9px; border-radius:12px;">🔩 Spare Parts</span>';
+      const catText = getSparePartCategoryLabel(item.category, item.machine_or_bag_type);
+      const catBadge = `<span style="display:inline-block; background:#eff6ff; color:#1d4ed8; font-size:11px; font-weight:600; padding:3px 9px; border-radius:12px;">🔩 ${escapeHtml(catText)}</span>`;
 
       const extBtn = item.external_link
-        ? `<a href="${escapeHtml(item.external_link)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding:6px 12px; font-size:12px; text-decoration:none; display:inline-block;">🔗 Open Catalog / Link</a>`
+        ? `<a href="${escapeHtml(item.external_link)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding:6px 12px; font-size:12px; text-decoration:none; display:inline-block;">🔗 Open Website / Link</a>`
         : '';
 
       const deleteBtn = isMine
@@ -192,9 +259,8 @@ function filterAndRenderMarketListings() {
       return `
         <div style="border:1px solid #e2e8f0; border-radius:10px; padding:16px; background:#ffffff; display:flex; flex-direction:column; justify-content:space-between;">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
               ${catBadge}
-              <span style="font-size:12px; color:#64748b;">${escapeHtml(item.machine_or_bag_type)}</span>
             </div>
 
             ${
@@ -204,7 +270,18 @@ function filterAndRenderMarketListings() {
             }
 
             <h4 style="font-size:16px; color:#0f172a; margin-bottom:6px;">${escapeHtml(item.item_title)}</h4>
-            <p style="font-size:13px; color:#475569; margin-bottom:10px;">${escapeHtml(item.description)}</p>
+
+            ${
+              item.price || item.quantity
+                ? `<div style="font-size:12.5px; font-weight:600; color:#0f172a; margin-bottom:8px;">
+                    ${item.price ? `💰 Price: ${escapeHtml(item.price)}` : ''}
+                    ${item.price && item.quantity ? ' &nbsp;•&nbsp; ' : ''}
+                    ${item.quantity ? `📦 Pieces: ${escapeHtml(item.quantity)}` : ''}
+                  </div>`
+                : ''
+            }
+
+            <p style="font-size:13px; color:#475569; margin-bottom:10px; white-space:pre-line;">${escapeHtml(item.description)}</p>
           </div>
 
           <div>

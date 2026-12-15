@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PolyPack Hub — Plastic & Cement Bag Industry Network</title>
   <link rel="stylesheet" href="style.css" />
+  <!-- <head> এর ভেতরে -->
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1d4ed8" />
 </head>
 <body>
 
@@ -268,5 +271,16 @@
       }
     });
   </script>
+
+  <!-- </body> এর ঠিক আগে -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch((err) => {
+        console.warn('Service worker registration notice:', err);
+      });
+    });
+  }
+</script>
 </body>
 </html>

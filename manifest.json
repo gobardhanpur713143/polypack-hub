@@ -1,0 +1,25 @@
+{
+  "name": "PolyPack Hub",
+  "short_name": "PolyPack Hub",
+  "description": "Plastic & cement bag manufacturing community for members, jobs, machine troubleshooting, and spare parts.",
+  "start_url": "./workspace.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f9",
+  "theme_color": "#1d4ed8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

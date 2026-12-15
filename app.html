@@ -168,31 +168,50 @@
 <body class="ws-body">
 
   <!-- Clean Top Bar -->
-  <header class="pph-header">
+<header class="pph-header">
     <div style="display:flex; align-items:center; gap:10px;">
       <button type="button" class="pph-burger-btn" onclick="toggleMobileDrawer(true)" aria-label="Open menu">☰</button>
       <a href="index.html" class="pph-brand">PolyPack Hub</a>
     </div>
 
     <nav class="pph-nav-desktop" aria-label="Main navigation">
-      <button type="button" class="pph-nav-btn active" data-tab="jobs" onclick="switchWorkspaceTab('jobs')">Jobs</button>
+      <button type="button" class="pph-nav-btn active" data-tab="members" onclick="switchWorkspaceTab('members')">Members</button>
+      <button type="button" class="pph-nav-btn" data-tab="jobs" onclick="switchWorkspaceTab('jobs')">Jobs</button>
       <button type="button" class="pph-nav-btn" data-tab="problems" onclick="switchWorkspaceTab('problems')">Problems</button>
       <button type="button" class="pph-nav-btn" data-tab="parts" onclick="switchWorkspaceTab('parts')">Spare Parts</button>
-      <button type="button" class="pph-nav-btn" data-tab="members" onclick="switchWorkspaceTab('members')">Members</button>
       <button type="button" class="pph-nav-btn" onclick="openHowToUseModal()">How to Use</button>
     </nav>
 
-    <div class="pph-profile-wrap">
-      <button type="button" id="headerAvatarBtn" class="pph-avatar-circle" onclick="toggleProfileMenu(event)" title="Account & Profile">
-        <span id="headerAvatarFallback">U</span>
-      </button>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="pph-notif-wrap" style="position:relative;">
+        <button type="button" id="pphNotifBtn" onclick="toggleNotificationPanel(event)" title="Notifications" style="position:relative; background:#f8fafc; border:1px solid #cbd5e1; border-radius:999px; width:38px; height:38px; cursor:pointer; font-size:17px; display:flex; align-items:center; justify-content:center;">
+          <span>🔔</span>
+          <span id="pphNotifBadge" style="display:none; position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#dc2626; color:#ffffff; font-size:11px; font-weight:700; line-height:18px; text-align:center;">0</span>
+        </button>
 
-      <div id="profileDropdownMenu" class="pph-dropdown-menu">
-        <button type="button" class="pph-dropdown-item" onclick="openMyProfileTab()">👤 Profile</button>
-        <button type="button" class="pph-dropdown-item" onclick="openHowToUseModal()">📖 How to Use</button>
-        <button type="button" class="pph-dropdown-item" onclick="openLegalModal('privacy')">🔒 Privacy Policy</button>
-        <button type="button" class="pph-dropdown-item" onclick="openLegalModal('terms')">📄 Terms & Conditions</button>
-        <button type="button" class="pph-dropdown-item danger" onclick="handleLogout()">🚪 Logout</button>
+        <div id="pphNotifDropdown" style="display:none; position:fixed; top:62px; right:16px; width:340px; max-width:calc(100vw - 32px); max-height:420px; overflow-y:auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:12px; box-shadow:0 16px 32px rgba(15,23,42,0.18); z-index:9995; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid #e2e8f0;">
+            <strong style="font-size:14px; color:#0f172a;">Notifications</strong>
+            <button type="button" onclick="markAllNotificationsRead()" style="background:none; border:none; color:#1d4ed8; font-size:12px; font-weight:600; cursor:pointer;">Mark all read</button>
+          </div>
+          <div id="pphNotifList" style="display:flex; flex-direction:column; gap:8px; font-size:13px; color:#334155;">
+            <p style="color:#64748b; margin:0;">No notifications yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pph-profile-wrap">
+        <button type="button" id="headerAvatarBtn" class="pph-avatar-circle" onclick="toggleProfileMenu(event)" title="Account & Profile">
+          <span id="headerAvatarFallback">U</span>
+        </button>
+
+        <div id="profileDropdownMenu" class="pph-dropdown-menu">
+          <button type="button" class="pph-dropdown-item" onclick="openMyProfileTab()">👤 Profile</button>
+          <button type="button" class="pph-dropdown-item" onclick="openHowToUseModal()">📖 How to Use</button>
+          <button type="button" class="pph-dropdown-item" onclick="openLegalModal('privacy')">🔒 Privacy Policy</button>
+          <button type="button" class="pph-dropdown-item" onclick="openLegalModal('terms')">📄 Terms & Conditions</button>
+          <button type="button" class="pph-dropdown-item danger" onclick="handleLogout()">🚪 Logout</button>
+        </div>
       </div>
     </div>
   </header>
@@ -218,7 +237,7 @@
 
   <main class="container ws-main">
 
-    <!-- Focused Greeting + Key Numbers + Main Tabs (Jobs Default) -->
+ <!-- Focused Greeting + Key Numbers -->
     <section class="ws-header-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
         <div>
@@ -236,13 +255,6 @@
             0 Owners
           </span>
         </div>
-      </div>
-
-      <div class="ws-tabs">
-        <button id="tabBtnJobs" type="button" class="btn btn-primary" onclick="switchWorkspaceTab('jobs')">Jobs</button>
-        <button id="tabBtnTechchat" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('problems')">Problems & Answers</button>
-        <button id="tabBtnMarket" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('parts')">Spare Parts</button>
-        <button id="tabBtnMembers" type="button" class="btn btn-outline" onclick="switchWorkspaceTab('members')">Members</button>
       </div>
     </section>
 
@@ -390,7 +402,7 @@
       <div class="ws-section-top">
         <div>
           <h3 class="ws-section-title">Spare Parts</h3>
-          <p class="ws-section-sub">Find or list machine spare parts and connect with factory owners.</p>
+          <p class="ws-section-sub">Post or find spare parts for any machine with price, pieces, details, photo & external link.</p>
         </div>
         <button type="button" class="btn btn-secondary" onclick="toggleMarketForm()">+ Post Spare Part</button>
       </div>
@@ -402,27 +414,46 @@
         <form id="marketListingForm" onsubmit="handleCreateMarketListing(event)">
           <div class="ws-grid-auto">
             <div>
-              <label class="ws-label">Category</label>
+              <label class="ws-label">Spare Part Name *</label>
+              <input id="marketItemTitle" class="ws-input" type="text" placeholder="e.g. Circular Loom Shuttle / Heater Band / Cutter Blade" required />
+            </div>
+            <div>
+              <label class="ws-label">Category / Machine *</label>
               <select id="marketCategory" class="ws-input" required>
-                <option value="spare_parts">Spare Parts (Loom / Tape Line / BBB / Lamination / Printing)</option>
+                <option value="other">Other / Any Machine</option>
+                <option value="looms">Looms</option>
+                <option value="tape_line">Tape Line</option>
+                <option value="convert_tex_bbb">ConvertTex / Block Bottom Bags (BBB)</option>
+                <option value="lamination">Lamination</option>
+                <option value="printing">Printing</option>
+                <option value="rp_recycle">Recycle Plant</option>
+                <option value="liner_plant">Liner Plant</option>
+                <option value="finishing">Finishing</option>
               </select>
             </div>
             <div>
-              <label class="ws-label">Part Title</label>
-              <input id="marketItemTitle" class="ws-input" type="text" placeholder="e.g. Circular Loom Shuttle / Band Heater" required />
+              <label class="ws-label">Price *</label>
+              <input id="marketPrice" class="ws-input" type="text" placeholder="e.g. ₹1,200 or 1200" required />
             </div>
             <div>
-              <label class="ws-label">Machine Compatibility</label>
-              <input id="marketMachineType" class="ws-input" type="text" placeholder="e.g. Circular Loom / Tape Line / BBB" required />
-            </div>
-            <div>
-              <label class="ws-label">External Link (Optional)</label>
-              <input id="marketExternalLink" class="ws-input" type="text" placeholder="e.g. https://yourwebsite.com/part" />
+              <label class="ws-label">Quantity (Pieces) *</label>
+              <input id="marketQuantity" class="ws-input" type="text" placeholder="e.g. 5 pcs" required />
             </div>
           </div>
 
-          <label class="ws-label" style="margin-top:10px;">Specifications & Contact Notes</label>
-          <textarea id="marketDescription" class="ws-input" rows="2" placeholder="Part number, condition, price/stock, or contact details..." required></textarea>
+          <div class="ws-grid-auto" style="margin-top:10px;">
+            <div>
+              <label class="ws-label">Specific Machine Name (Optional)</label>
+              <input id="marketMachineType" class="ws-input" type="text" placeholder="e.g. Starlinger Loom, Extruder, Winder, Compressor..." />
+            </div>
+            <div>
+              <label class="ws-label">External Website Link (Optional)</label>
+              <input id="marketExternalLink" class="ws-input" type="url" placeholder="https://yourwebsite.com/part" />
+            </div>
+          </div>
+
+          <label class="ws-label" style="margin-top:10px;">Spare Part Details (Part No., Size, Condition, Contact) *</label>
+          <textarea id="marketDescription" class="ws-input" rows="3" placeholder="Part number, model/size, new or used condition, compatibility, or contact details..." required></textarea>
 
           <label class="ws-label" style="margin-top:10px;">Part Photo (Optional, max 2MB)</label>
           <input id="marketPhotoInput" type="file" accept="image/*" style="width:100%; font-size:13px; margin-bottom:10px;" />
@@ -437,17 +468,25 @@
           class="ws-input"
           type="text"
           oninput="filterAndRenderMarketListings()"
-          placeholder="Search spare parts or machines..."
+          placeholder="Search spare part name, machine, price, or details..."
           style="flex:1; min-width:200px;"
         />
         <select
           id="marketCategoryFilter"
           class="ws-input"
           onchange="filterAndRenderMarketListings()"
-          style="width:auto; min-width:160px;"
+          style="width:auto; min-width:170px;"
         >
-          <option value="all">All Spare Parts</option>
-          <option value="spare_parts">Spare Parts Only</option>
+          <option value="all">All Categories / Machines</option>
+          <option value="other">Other / Any Machine</option>
+          <option value="looms">Looms</option>
+          <option value="tape_line">Tape Line</option>
+          <option value="convert_tex_bbb">BBB / ConvertTex</option>
+          <option value="lamination">Lamination</option>
+          <option value="printing">Printing</option>
+          <option value="rp_recycle">Recycle Plant</option>
+          <option value="liner_plant">Liner Plant</option>
+          <option value="finishing">Finishing</option>
         </select>
       </div>
 
@@ -507,7 +546,7 @@
 
     <!-- NOTIFICATIONS VIEW -->
     <section id="viewNotifications" class="ws-panel hidden">
-      <div class="ws-section-top">
+      <div class="ws-section-top">                         
         <h3 class="ws-section-title">Notifications</h3>
         <button type="button" class="btn btn-outline" onclick="switchWorkspaceTab('problems')">Open Problems & Answers</button>
       </div>
@@ -516,7 +555,7 @@
       </div>
     </section>
 
-    <!-- PROFILE & WORK GALLERY VIEW -->
+    <!-- PROFILE & WORK GALLERY VIEW -->                         
     <section id="viewProfile" class="ws-panel hidden">
       <div id="fbProfileBanner" class="fb-profile-banner">
         <button type="button" class="fb-cover-btn" onclick="document.getElementById('profCoverInput').click()">
@@ -671,7 +710,7 @@
   <script src="jobs.js"></script>
   <script src="troubleshooting.js"></script>
   <script src="market.js"></script>
-  <script>
+ <script>
     window.showWorkspaceSection = function (tabName) {
       const normalized =
         tabName === 'answers'
@@ -680,7 +719,7 @@
           ? 'problems'
           : tabName === 'market'
           ? 'parts'
-          : tabName;
+          : tabName || 'members';
 
       const views = {
         jobs: document.getElementById('viewJobs'),
@@ -712,10 +751,18 @@
         }
       });
 
+      document.querySelectorAll('.pph-nav-btn[data-tab], .pph-drawer-link[data-tab]').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === normalized);
+      });
+
       if (normalized === 'parts') {
         renderOwnersOverview();
       }
     };
+
+    if (typeof window.switchWorkspaceTab !== 'function') {
+      window.switchWorkspaceTab = window.showWorkspaceSection;
+    }
 
     function toggleHireForm() {
       const box = document.getElementById('hireFormBox');
@@ -794,17 +841,19 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-  try {
-    if (typeof requireAuthAndLoadUser === 'function') {
-      const authData = await requireAuthAndLoadUser();
-      if (authData && authData.user && typeof initPortfolioModule === 'function') {
-        await initPortfolioModule(authData.user, authData.profile);
+      window.showWorkspaceSection('members');
+      try {
+        if (typeof requireAuthAndLoadUser === 'function') {
+          const authData = await requireAuthAndLoadUser();
+          if (authData && authData.user && typeof initPortfolioModule === 'function') {
+            await initPortfolioModule(authData.user, authData.profile);
+          }
+        }
+      } catch (err) {
+        console.error('Workspace init error:', err);
       }
-    }
-  } catch (err) {
-    console.error('Workspace init error:', err);
-  }
-});
-  </script>
+      window.showWorkspaceSection('members');
+    });
+</script>
 </body>
 </html>

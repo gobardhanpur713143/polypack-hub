@@ -217,3 +217,221 @@ async function handleDeleteOwnAccount() {
     else alert(err.message);
   }
 }
+
+const pphNotifState = {
+  items: [],
+  unread: 0
+};
+
+function pphEscapeText(val) {
+  return typeof escapeHtml === 'function'
+    ? escapeHtml(val)
+    : String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function toggleNotificationPanel(event) {
+  if (event) event.stopPropagation();
+  const panel = document.getElementById('pphNotifDropdown');
+  if (!panel) return;
+  const currentlyOpen = panel.style.display === 'block';
+  panel.style.display = currentlyOpen ? 'none' : 'block';
+}
+
+document.addEventListener('click', (event) => {
+  const panel = document.getElementById('pphNotifDropdown');
+  const btn = document.getElementById('pphNotifBtn');
+  if (!panel || !btn) return;
+  if (!panel.contains(event.target) && !btn.contains(event.target)) {
+    panel.style.display = 'none';
+  }
+});
+
+function renderPphNotifBadge() {
+  const badge = document.getElementById('pphNotifBadge');
+  if (!badge) return;
+  if (pphNotifState.unread > 0) {
+    badge.style.display = 'inline-block';
+    badge.textContent = pphNotifState.unread > 99 ? '99+' : String(pphNotifState.unread);
+  } else {
+    badge.style.display = 'none';
+    badge.textContent = '0';
+  }
+}
+
+function renderPphNotifList() {
+  const listEl = document.getElementById('pphNotifList');
+  if (!listEl) return;
+
+  if (!pphNotifState.items.length) {
+    listEl.innerHTML = '<p style="color:#64748b; margin:0;">No notifications yet.</p>';
+    return;
+  }
+
+  listEl.innerHTML = pphNotifState.items
+    .map(
+      (n, idx) => `
+      <div
+        onclick="openPphNotifItem(${idx})"
+        style="padding:9px 10px; border-radius:8px; border:1px solid #e2e8f0; background:${n.read ? '#ffffff' : '#eff6ff'}; cursor:pointer; display:flex; flex-direction:column; gap:3px;"
+      >
+        <div style="font-weight:700; color:#0f172a; font-size:12.5px;">${pphEscapeText(n.actorName)}</div>
+        <div style="color:#334155; font-size:12.5px;">${pphEscapeText(n.message)}</div>
+        <div style="color:#64748b; font-size:11px;">${pphEscapeText(n.timeText)}</div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+function openPphNotifItem(index) {
+  const item = pphNotifState.items[index];
+  if (!item) return;
+
+  if (!item.read) {
+    item.read = true;
+    pphNotifState.unread = Math.max(0, pphNotifState.unread - 1);
+    renderPphNotifBadge();
+  }
+  renderPphNotifList();
+
+  if (item.targetTab) {
+    if (typeof switchWorkspaceTab === 'function') {
+      switchWorkspaceTab(item.targetTab);
+    } else if (typeof window.showWorkspaceSection === 'function') {
+      window.showWorkspaceSection(item.targetTab);
+    }
+  }
+
+  const panel = document.getElementById('pphNotifDropdown');
+  if (panel) panel.style.display = 'none';
+}
+
+function markAllNotificationsRead() {
+  pphNotifState.items.forEach((n) => {
+    n.read = true;
+  });
+  pphNotifState.unread = 0;
+  renderPphNotifBadge();
+  renderPphNotifList();
+}
+
+function pushNamedNotification({ actorName, message, targetTab = 'members' }) {
+  const name = (actorName && String(actorName).trim()) || 'Member';
+  const msg = String(message || '').trim();
+  if (!msg) return;
+
+  pphNotifState.items.unshift({
+    actorName: name,
+    message: msg,
+    targetTab: targetTab,
+    read: false,
+    timeText: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  });
+
+  if (pphNotifState.items.length > 50) {
+    pphNotifState.items.pop();
+  }
+
+  pphNotifState.unread += 1;
+  renderPphNotifBadge();
+  renderPphNotifList();
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const pop = new Notification(`PolyPack Hub — ${name}`, { body: msg });
+      pop.onclick = () => {
+        window.focus();
+        if (typeof switchWorkspaceTab === 'function') switchWorkspaceTab(targetTab);
+        else if (typeof window.showWorkspaceSection === 'function') window.showWorkspaceSection(targetTab);
+      };
+    } catch (_) {}
+  }
+}
+
+async function startPolyPackRealtimeAlerts() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+
+  if (typeof getSupabaseClient !== 'function') return;
+
+  try {
+    const sb = await getSupabaseClient();
+    if (!sb || typeof sb.channel !== 'function') return;
+
+    if (window.pphNotifChannel && typeof sb.removeChannel === 'function') {
+      await sb.removeChannel(window.pphNotifChannel);
+    }
+
+    const channel = sb
+      .channel('polypack-hub-named-alerts')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'profiles' }, (payload) => {
+        const row = payload && payload.new;
+        if (!row) return;
+        const name = row.full_name || row.email || 'New Member';
+        pushNamedNotification({
+          actorName: name,
+          message: `${name} joined PolyPack Hub.`,
+          targetTab: 'members'
+        });
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'jobs' }, (payload) => {
+        const row = payload && payload.new;
+        if (!row) return;
+        const name = row.posted_by_name || row.author_name || row.full_name || 'Member';
+        const title = row.title || row.job_title || 'a job opening';
+        pushNamedNotification({
+          actorName: name,
+          message: `${name} posted a job: ${title}`,
+          targetTab: 'jobs'
+        });
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'problems' }, (payload) => {
+        const row = payload && payload.new;
+        if (!row) return;
+        const name = row.author_name || row.posted_by_name || row.full_name || 'Member';
+        const title = row.title || row.issue_title || 'a machine problem';
+        pushNamedNotification({
+          actorName: name,
+          message: `${name} posted a problem: ${title}`,
+          targetTab: 'problems'
+        });
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'answers' }, (payload) => {
+        const row = payload && payload.new;
+        if (!row) return;
+        const name = row.author_name || row.replied_by_name || row.full_name || 'Member';
+        pushNamedNotification({
+          actorName: name,
+          message: `${name} replied with an answer.`,
+          targetTab: 'problems'
+        });
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'market_listings' }, (payload) => {
+        const row = payload && payload.new;
+        if (!row) return;
+        const name = row.seller_name || row.author_name || 'Member';
+        const part = row.item_title || row.title || 'a spare part';
+        pushNamedNotification({
+          actorName: name,
+          message: `${name} posted spare part: ${part}`,
+          targetTab: 'parts'
+        });
+      })
+      .subscribe();
+
+    window.pphNotifChannel = channel;
+  } catch (err) {
+    console.warn('Realtime notification setup notice:', err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderPphNotifBadge();
+  renderPphNotifList();
+  startPolyPackRealtimeAlerts();
+});
