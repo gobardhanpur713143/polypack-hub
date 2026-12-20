@@ -19,6 +19,8 @@ function extractStoragePathFromUrl(publicUrl) {
 async function notifyAllOtherMembers(titleText, bodyText) {
   try {
     const sb = await getSupabaseClient();
+    if (typeof currentUserId === 'undefined' || !currentUserId) return;
+
     const { data: members, error } = await sb
       .from('profiles')
       .select('id')
@@ -89,6 +91,7 @@ async function cleanupExpiredIssuesAndLoad() {
     }
 
     allIssuesCache = issues || [];
+    window.pphIssues = allIssuesCache;
     await renderIssuesList();
   } catch (err) {
     if (listEl) {
@@ -186,6 +189,31 @@ async function handleCreateMachineIssue(event) {
   }
 }
 
+function getActiveUserIdSafe() {
+  if (typeof currentUserId !== 'undefined' && currentUserId) return currentUserId;
+  if (window.currentUserId) return window.currentUserId;
+  return '';
+}
+
+function openGuestLoginForPendingReply(issueId, message) {
+  const key = window.pphPendingReplyKey || 'pph_pending_issue_reply_v1';
+  sessionStorage.setItem(
+    key,
+    JSON.stringify({
+      issueId: String(issueId),
+      text: String(message || '').trim(),
+      createdAt: Date.now()
+    })
+  );
+
+  if (typeof openAuthModal === 'function') {
+    openAuthModal('login');
+    return;
+  }
+
+  window.location.href = `index.html?next=${encodeURIComponent(`app.html?tab=problems&issue=${issueId}`)}`;
+}
+
 async function renderIssuesList() {
   const listEl = document.getElementById('issuesListContainer');
   const query = (document.getElementById('issueSearchInput')?.value || '').trim().toLowerCase();
@@ -234,7 +262,12 @@ async function renderIssuesList() {
         : '<p style="font-size:12px; color:#94a3b8; margin-top:6px;">No replies yet. Be the first to share a solution.</p>';
 
       return `
-        <div style="border:1px solid #e2e8f0; border-radius:10px; padding:16px; background:#ffffff;">
+        <div
+          data-issue-id="${escapeHtml(item.id)}"
+          data-issue-title="${escapeHtml(item.problem_title || '')}"
+          data-issue-machine="${escapeHtml(item.machine_name || '')}"
+          style="border:1px solid #e2e8f0; border-radius:10px; padding:16px; background:#ffffff;"
+        >
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
               <span style="display:inline-block; background:#eff6ff; color:#1d4ed8; font-size:12px; font-weight:600; padding:3px 9px; border-radius:12px; margin-bottom:5px;">
@@ -242,13 +275,26 @@ async function renderIssuesList() {
               </span>
               <h4 style="font-size:17px; color:#0f172a;">${escapeHtml(item.problem_title)}</h4>
             </div>
-            ${
-              item.author_phone
-                ? `<a href="tel:${escapeHtml(item.author_phone)}" style="font-size:12.5px; font-weight:600; color:#0f766e; text-decoration:none; background:#f0fdfa; padding:5px 10px; border-radius:6px; border:1px solid #99f6e4;">
-                     📞 ${escapeHtml(item.author_phone)}
-                   </a>`
-                : ''
-            }
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button
+                type="button"
+                class="btn btn-outline"
+                style="padding:5px 10px; font-size:12px;"
+                data-action="share"
+                data-issue-id="${escapeHtml(item.id)}"
+                data-issue-title="${escapeHtml(item.problem_title || '')}"
+                data-issue-machine="${escapeHtml(item.machine_name || '')}"
+              >
+                🔗 Share
+              </button>
+              ${
+                item.author_phone
+                  ? `<a href="tel:${escapeHtml(item.author_phone)}" style="font-size:12.5px; font-weight:600; color:#0f766e; text-decoration:none; background:#f0fdfa; padding:5px 10px; border-radius:6px; border:1px solid #99f6e4;">
+                       📞 ${escapeHtml(item.author_phone)}
+                     </a>`
+                  : ''
+              }
+            </div>
           </div>
 
           <p style="font-size:13.5px; color:#334155; margin-top:8px;">${escapeHtml(item.description)}</p>
@@ -288,6 +334,21 @@ async function renderIssuesList() {
       `;
     })
     .join('');
+
+  // Restore any draft reply saved before guest login
+  try {
+    const key = window.pphPendingReplyKey || 'pph_pending_issue_reply_v1';
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      const pending = JSON.parse(raw);
+      if (pending && pending.issueId && pending.text) {
+        const draftInput = document.getElementById(`replyInput-${pending.issueId}`);
+        if (draftInput && !draftInput.value) {
+          draftInput.value = pending.text;
+        }
+      }
+    }
+  } catch (_) {}
 }
 
 async function handleSendIssueReply(issueId, issueOwnerId, issueTitle) {
@@ -300,6 +361,12 @@ async function handleSendIssueReply(issueId, issueOwnerId, issueTitle) {
     return;
   }
 
+  const activeUserId = getActiveUserIdSafe();
+  if (!activeUserId) {
+    openGuestLoginForPendingReply(issueId, msg);
+    return;
+  }
+
   try {
     const sb = await getSupabaseClient();
     const senderName = (currentProfileData && currentProfileData.full_name) || 'Member';
@@ -307,7 +374,7 @@ async function handleSendIssueReply(issueId, issueOwnerId, issueTitle) {
 
     const { error } = await sb.from('issue_replies').insert({
       issue_id: issueId,
-      replied_by: currentUserId,
+      replied_by: activeUserId,
       replier_name: senderName,
       replier_role: senderRole,
       message: msg
@@ -317,6 +384,9 @@ async function handleSendIssueReply(issueId, issueOwnerId, issueTitle) {
       alert('Could not send reply: ' + error.message);
       return;
     }
+
+    const key = window.pphPendingReplyKey || 'pph_pending_issue_reply_v1';
+    sessionStorage.removeItem(key);
 
     // Notify all other members when someone answers a problem
     await notifyAllOtherMembers(
@@ -334,13 +404,15 @@ async function handleSendIssueReply(issueId, issueOwnerId, issueTitle) {
 async function loadNotificationsList() {
   const badgeEl = document.getElementById('notifBadgeBtn');
   const listEl = document.getElementById('notificationsListBox');
+  const activeUserId = getActiveUserIdSafe();
+  if (!activeUserId) return;
 
   try {
     const sb = await getSupabaseClient();
     const { data, error } = await sb
       .from('notifications')
       .select('*')
-      .eq('recipient_id', currentUserId)
+      .eq('recipient_id', activeUserId)
       .order('created_at', { ascending: false })
       .limit(20);
 
@@ -377,12 +449,15 @@ async function loadNotificationsList() {
 
 async function toggleNotificationsPanel() {
   switchWorkspaceTab('notifications');
+  const activeUserId = getActiveUserIdSafe();
+  if (!activeUserId) return;
+
   try {
     const sb = await getSupabaseClient();
     await sb
       .from('notifications')
       .update({ is_read: true })
-      .eq('recipient_id', currentUserId)
+      .eq('recipient_id', activeUserId)
       .eq('is_read', false);
     await loadNotificationsList();
   } catch (_) {}
@@ -424,9 +499,10 @@ async function startRealtimeBrowserAlerts() {
 
   try {
     const sb = await getSupabaseClient();
-    if (!currentUserId) return;
+    const activeUserId = getActiveUserIdSafe();
+    if (!activeUserId) return;
 
-    // Realtime subscription for new notifications inserted for currentUserId
+    // Realtime subscription for new notifications inserted for activeUserId
     sb.channel('polypack-user-alerts')
       .on(
         'postgres_changes',
@@ -434,7 +510,7 @@ async function startRealtimeBrowserAlerts() {
           event: 'INSERT',
           schema: 'public',
           table: 'notifications',
-          filter: `recipient_id=eq.${currentUserId}`
+          filter: `recipient_id=eq.${activeUserId}`
         },
         async (payload) => {
           const row = payload && payload.new;
