@@ -15,6 +15,35 @@ function getSupabaseClient() {
   });
 }
 
+const PPH_PENDING_REPLY_KEY = 'pph_pending_issue_reply_v1';
+
+async function flushPendingIssueReply(sb, user, profile) {
+  try {
+    const raw = sessionStorage.getItem(PPH_PENDING_REPLY_KEY);
+    if (!raw || !user) return;
+    const pending = JSON.parse(raw);
+    if (!pending || !pending.issueId || !pending.text) return;
+
+    const authorName =
+      (profile && profile.full_name) ||
+      (user.user_metadata && user.user_metadata.full_name) ||
+      (user.email ? user.email.split('@')[0] : 'Member');
+
+    const { error } = await sb.from('answers').insert({
+      issue_id: pending.issueId,
+      user_id: user.id,
+      author_name: authorName,
+      body: pending.text
+    });
+
+    if (!error) {
+      sessionStorage.removeItem(PPH_PENDING_REPLY_KEY);
+    }
+  } catch (err) {
+    console.warn('Pending reply flush notice:', err);
+  }
+}
+
 // Handle Login
 async function handleLoginSubmit(event) {
   event.preventDefault();
@@ -37,7 +66,18 @@ async function handleLoginSubmit(event) {
     }
 
     if (data && data.session) {
+      await flushPendingIssueReply(sb, data.session.user, null);
       if (statusEl) statusEl.textContent = 'Login successful! Redirecting...';
+      const pendingRaw = sessionStorage.getItem(PPH_PENDING_REPLY_KEY);
+      if (pendingRaw) {
+        try {
+          const p = JSON.parse(pendingRaw);
+          if (p && p.issueId) {
+            window.location.href = `app.html?tab=problems&issue=${encodeURIComponent(p.issueId)}`;
+            return;
+          }
+        } catch (_) {}
+      }
       window.location.href = 'app.html';
     }
   } catch (err) {
@@ -86,6 +126,7 @@ async function handleSignupSubmit(event) {
         role: role,
         department: department || null
       });
+      await flushPendingIssueReply(sb, createdUser, { full_name: fullName });
       if (statusEl) statusEl.textContent = 'Account created! Redirecting...';
       window.location.href = 'app.html';
       return;
@@ -101,13 +142,18 @@ async function handleSignupSubmit(event) {
   }
 }
 
-// Protect private pages like app.html
+// Protect private pages like app.html (allows guest view on ?issue= or ?tab=problems)
 async function requireAuthAndLoadUser() {
   try {
     const sb = await getSupabaseClient();
     const { data, error } = await sb.auth.getSession();
 
     if (error || !data.session) {
+      const params = new URLSearchParams(location.search);
+      const allowGuest = params.has('issue') || params.get('tab') === 'problems';
+      if (allowGuest) {
+        return { user: null, profile: null, guest: true };
+      }
       window.location.href = 'index.html';
       return null;
     }
@@ -146,7 +192,8 @@ async function requireAuthAndLoadUser() {
       profile.email = user.email;
     }
 
-    return { user, profile };
+    await flushPendingIssueReply(sb, user, profile);
+    return { user, profile, guest: false };
   } catch (err) {
     console.error(err);
     window.location.href = 'index.html';
