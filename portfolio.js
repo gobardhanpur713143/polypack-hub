@@ -51,10 +51,10 @@ function formatDepartmentLabel(dept) {
 
 function escapeHtml(text) {
   return String(text || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function sanitizeExternalUrl(rawUrl) {
@@ -154,6 +154,7 @@ function handleAvatarPreviewClick() {
 
 async function initPortfolioModule(user, profile) {
   currentUserId = user.id;
+  window.currentUserId = user.id;
   currentAuthEmail = (user && user.email) || '';
   window.currentAuthEmail = currentAuthEmail;
 
@@ -177,7 +178,14 @@ async function initPortfolioModule(user, profile) {
   }
 
   populateMyProfileForm(currentProfileData);
+  window.currentProfileData = currentProfileData;
   await loadAllMembersDirectory();
+  if (typeof initTroubleshootingModule === 'function') {
+    await initTroubleshootingModule();
+  }
+  if (typeof startRealtimeBrowserAlerts === 'function') {
+    await startRealtimeBrowserAlerts();
+  }
 }
 
 function populateMyProfileForm(profile) {
@@ -841,6 +849,15 @@ function switchWorkspaceTab(tabKey) {
   } else {
     const target = document.getElementById(`section-${tabKey}`) || document.getElementById(`${tabKey}Section`);
     if (target) target.scrollIntoView({ behavior: 'smooth' });
+  }
+  if (tabKey === 'problems' || tabKey === 'techchat') {
+    if (typeof cleanupExpiredIssuesAndLoad === 'function') {
+      cleanupExpiredIssuesAndLoad();
+    }
+  } else if (tabKey === 'notifications') {
+    if (typeof loadNotificationsList === 'function') {
+      loadNotificationsList();
+    }
   }
 }
 
