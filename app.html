@@ -641,5 +641,247 @@
       window.showWorkspaceSection(initialTab);
     });
   </script>
+
+  <script>
+    (function () {
+      const state = {
+        items: [],
+        channel: null,
+        userId: null,
+        permissionAsked: false
+      };
+
+      function getBadge() {
+        return document.getElementById('pphNotifBadge');
+      }
+
+      function getDropdownList() {
+        return document.getElementById('pphNotifList');
+      }
+
+      function getSectionList() {
+        return document.getElementById('notificationsListBox');
+      }
+
+      function escapeText(v) {
+        return String(v || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatTime(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      }
+
+      function renderBadgeAndLists() {
+        const unread = state.items.filter((n) => !n.is_read).length;
+        const badge = getBadge();
+        if (badge) {
+          badge.textContent = String(unread);
+          badge.style.display = unread > 0 ? 'inline-block' : 'none';
+        }
+
+        const emptyHtml = '<p style="color:#64748b; margin:0;">No notifications yet.</p>';
+        const itemsHtml = state.items.length
+          ? state.items
+              .map((n) => {
+                const bg = n.is_read ? '#ffffff' : '#eff6ff';
+                const border = n.is_read ? '#e2e8f0' : '#bfdbfe';
+                return `
+                  <button
+                    type="button"
+                    onclick="window.handleNotificationClick('${escapeText(n.id)}')"
+                    style="text-align:left; width:100%; background:${bg}; border:1px solid ${border}; border-radius:8px; padding:9px 10px; cursor:pointer; display:flex; flex-direction:column; gap:3px;"
+                  >
+                    <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
+                      <strong style="font-size:13px; color:#0f172a;">${escapeText(n.title || 'Notification')}</strong>
+                      <span style="font-size:11px; color:#64748b; white-space:nowrap;">${escapeText(formatTime(n.created_at))}</span>
+                    </div>
+                    <div style="font-size:12.5px; color:#334155;">${escapeText(n.body || '')}</div>
+                  </button>
+                `;
+              })
+              .join('')
+          : emptyHtml;
+
+        const dd = getDropdownList();
+        if (dd) dd.innerHTML = itemsHtml;
+
+        const sec = getSectionList();
+        if (sec) sec.innerHTML = itemsHtml;
+      }
+
+      async function resolveUserId() {
+        if (window.currentUserId) return window.currentUserId;
+        if (typeof getSupabaseClient !== 'function') return null;
+        try {
+          const sb = await getSupabaseClient();
+          const { data } = await sb.auth.getUser();
+          if (data && data.user && data.user.id) {
+            state.userId = data.user.id;
+            window.currentUserId = data.user.id;
+            return data.user.id;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      async function maybeShowBrowserNotification(notif) {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'default' && !state.permissionAsked) {
+          state.permissionAsked = true;
+          try {
+            await Notification.requestPermission();
+          } catch (_) {}
+        }
+        if (Notification.permission === 'granted') {
+          try {
+            const n = new Notification(notif.title || 'PolyPack Hub', {
+              body: notif.body || 'New update on PolyPack Hub',
+              icon: 'manifest.json'
+            });
+            n.onclick = () => {
+              window.focus();
+              window.switchWorkspaceTab('problems');
+            };
+          } catch (_) {}
+        }
+      }
+
+      window.loadNotificationsList = async function () {
+        const uid = await resolveUserId();
+        if (!uid || typeof getSupabaseClient !== 'function') return;
+        try {
+          const sb = await getSupabaseClient();
+          const { data, error } = await sb
+            .from('notifications')
+            .select('id, recipient_id, title, body, is_read, created_at')
+            .eq('recipient_id', uid)
+            .order('created_at', { ascending: false })
+            .limit(30);
+
+          if (error) {
+            console.error('loadNotificationsList error:', error);
+            return;
+          }
+          state.items = data || [];
+          renderBadgeAndLists();
+        } catch (err) {
+          console.error('loadNotificationsList exception:', err);
+        }
+      };
+
+      window.startRealtimeBrowserAlerts = async function () {
+        const uid = await resolveUserId();
+        if (!uid || typeof getSupabaseClient !== 'function') return;
+        await window.loadNotificationsList();
+
+        try {
+          const sb = await getSupabaseClient();
+          if (state.channel) {
+            await sb.removeChannel(state.channel);
+            state.channel = null;
+          }
+
+          state.channel = sb
+            .channel('pph-notifications-' + uid)
+            .on(
+              'postgres_changes',
+              {
+                event: 'INSERT',
+                schema: 'public',
+                table: 'notifications',
+                filter: `recipient_id=eq.${uid}`
+              },
+              async (payload) => {
+                const row = payload && payload.new;
+                if (!row) return;
+                if (!state.items.some((x) => x.id === row.id)) {
+                  state.items = [row, ...state.items];
+                  renderBadgeAndLists();
+                  await maybeShowBrowserNotification(row);
+                }
+              }
+            )
+            .subscribe();
+        } catch (err) {
+          console.error('Realtime notification subscribe error:', err);
+        }
+      };
+
+      window.toggleNotificationPanel = async function (event) {
+        if (event) event.stopPropagation();
+        const dd = document.getElementById('pphNotifDropdown');
+        if (!dd) return;
+        const willOpen = dd.style.display === 'none' || !dd.style.display;
+        dd.style.display = willOpen ? 'block' : 'none';
+        if (willOpen) {
+          await window.loadNotificationsList();
+        }
+      };
+
+      window.handleNotificationClick = async function (notifId) {
+        const uid = await resolveUserId();
+        const item = state.items.find((n) => String(n.id) === String(notifId));
+        if (item && !item.is_read) {
+          item.is_read = true;
+          renderBadgeAndLists();
+          if (uid && typeof getSupabaseClient === 'function') {
+            try {
+              const sb = await getSupabaseClient();
+              await sb
+                .from('notifications')
+                .update({ is_read: true })
+                .eq('id', notifId)
+                .eq('recipient_id', uid);
+            } catch (_) {}
+          }
+        }
+        const dd = document.getElementById('pphNotifDropdown');
+        if (dd) dd.style.display = 'none';
+        const text = `${(item && item.title) || ''} ${(item && item.body) || ''}`.toLowerCase();
+        if (text.includes('job')) {
+          window.switchWorkspaceTab('jobs');
+        } else if (text.includes('part')) {
+          window.switchWorkspaceTab('parts');
+        } else {
+          window.switchWorkspaceTab('problems');
+        }
+      };
+
+      window.markAllNotificationsRead = async function () {
+        const uid = await resolveUserId();
+        state.items = state.items.map((n) => ({ ...n, is_read: true }));
+        renderBadgeAndLists();
+        if (!uid || typeof getSupabaseClient !== 'function') return;
+        try {
+          const sb = await getSupabaseClient();
+          await sb
+            .from('notifications')
+            .update({ is_read: true })
+            .eq('recipient_id', uid)
+            .eq('is_read', false);
+        } catch (err) {
+          console.error('markAllNotificationsRead error:', err);
+        }
+      };
+
+      document.addEventListener('click', (e) => {
+        const dd = document.getElementById('pphNotifDropdown');
+        const btn = document.getElementById('pphNotifBtn');
+        if (dd && dd.style.display === 'block') {
+          if (!dd.contains(e.target) && (!btn || !btn.contains(e.target))) {
+            dd.style.display = 'none';
+          }
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>
